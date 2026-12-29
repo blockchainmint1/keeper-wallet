@@ -127,6 +127,23 @@ balances under $10, and sends. The step-by-step picker is still there underneath
 runs the **same** order, send and confirm functions — one code path for money
 movement.
 
+### The Cash out page
+
+The dashboard's **Cash out** button opens `/wallet/cash-out`, one page with three
+parts:
+
+- **Start a cash-out** — the flow above, inline (`?start=1` opens it at once).
+- **Pick up where you left off** — shown instead when coins already went out for an
+  order that is not confirmed yet (the saved session in `src/lib/cashout/session.ts`);
+  the dashboard button reads **Continue cash-out** in that case. Continue reopens the
+  flow at the same step with the same lines and txids.
+- **Your cash-outs** — every cash-out this device started (per wallet, in the
+  browser), open ones first, each with VectorPay's latest status in plain words, the
+  payout once VectorPay has verified it, a Details link (`/wallet/order/<reference>`)
+  and, while a cash-out is still moving, a button to open it at VectorPay. Statuses
+  arrive by VectorPay's signed pushes and are read in one batch per page view, then
+  every 30 seconds while any cash-out is still open.
+
 ### How a deposit gets attributed to you
 
 VectorPay uses **one shared deposit address per chain**, so your money is never

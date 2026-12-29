@@ -101,7 +101,7 @@ describe("password before money moves after time away (review 2026-12-19 R2a)", 
     // nothing else in the app sends through a wallet client directly
     const direct = sources("src").filter((path) => /\.sendTransaction\(|writeContract\(/.test(readFileSync(path, "utf8")));
     expect(direct).toEqual(["src/routes/pay.$invoiceId.tsx"]);
-    const cashout = readFileSync("src/components/wallet/CashoutActions.tsx", "utf8");
+    const cashout = readFileSync("src/components/wallet/CashoutFlow.tsx", "utf8");
     expect(cashout.match(/await spendAllowed\(\)/g)?.length).toBe(3);
   });
 

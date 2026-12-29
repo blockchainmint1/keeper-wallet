@@ -89,6 +89,11 @@ export function saveLocalVectorPayOrder(order: LocalVectorPayOrder): void {
   localStorage.setItem(scopedKey(ORDER_STORE), JSON.stringify(next));
 }
 
+/** Every cash-out this device started, newest first (the store keeps the last 50). */
+export function listLocalVectorPayOrders(): LocalVectorPayOrder[] {
+  return readOrders();
+}
+
 export function getLocalVectorPayOrder(id: string): LocalVectorPayOrder | null {
   return readOrders().find((row) => row.id === id) ?? null;
 }

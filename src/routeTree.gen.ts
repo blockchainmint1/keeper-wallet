@@ -24,6 +24,7 @@ import { Route as LegalTermsRouteImport } from './routes/legal.terms'
 import { Route as PayInvoiceIdRouteImport } from './routes/pay.$invoiceId'
 import { Route as WalletIndexRouteImport } from './routes/wallet.index'
 import { Route as WalletBackupRouteImport } from './routes/wallet.backup'
+import { Route as WalletCashOutRouteImport } from './routes/wallet.cash-out'
 import { Route as WalletContactsRouteImport } from './routes/wallet.contacts'
 import { Route as WalletReceiveRouteImport } from './routes/wallet.receive'
 import { Route as WalletSendRouteImport } from './routes/wallet.send'
@@ -137,6 +138,11 @@ const WalletIndexRoute = WalletIndexRouteImport.update({
 const WalletBackupRoute = WalletBackupRouteImport.update({
   id: '/backup',
   path: '/backup',
+  getParentRoute: () => WalletRoute,
+} as any)
+const WalletCashOutRoute = WalletCashOutRouteImport.update({
+  id: '/cash-out',
+  path: '/cash-out',
   getParentRoute: () => WalletRoute,
 } as any)
 const WalletContactsRoute = WalletContactsRouteImport.update({
@@ -351,6 +357,7 @@ export interface FileRoutesByFullPath {
   '/legal/terms': typeof LegalTermsRoute
   '/pay/$invoiceId': typeof PayInvoiceIdRoute
   '/wallet/backup': typeof WalletBackupRoute
+  '/wallet/cash-out': typeof WalletCashOutRoute
   '/wallet/contacts': typeof WalletContactsRoute
   '/wallet/receive': typeof WalletReceiveRoute
   '/wallet/send': typeof WalletSendRoute
@@ -406,6 +413,7 @@ export interface FileRoutesByTo {
   '/legal/terms': typeof LegalTermsRoute
   '/pay/$invoiceId': typeof PayInvoiceIdRoute
   '/wallet/backup': typeof WalletBackupRoute
+  '/wallet/cash-out': typeof WalletCashOutRoute
   '/wallet/contacts': typeof WalletContactsRoute
   '/wallet/receive': typeof WalletReceiveRoute
   '/wallet/send': typeof WalletSendRoute
@@ -463,6 +471,7 @@ export interface FileRoutesById {
   '/legal/terms': typeof LegalTermsRoute
   '/pay/$invoiceId': typeof PayInvoiceIdRoute
   '/wallet/backup': typeof WalletBackupRoute
+  '/wallet/cash-out': typeof WalletCashOutRoute
   '/wallet/contacts': typeof WalletContactsRoute
   '/wallet/receive': typeof WalletReceiveRoute
   '/wallet/send': typeof WalletSendRoute
@@ -521,6 +530,7 @@ export interface FileRouteTypes {
     | '/legal/terms'
     | '/pay/$invoiceId'
     | '/wallet/backup'
+    | '/wallet/cash-out'
     | '/wallet/contacts'
     | '/wallet/receive'
     | '/wallet/send'
@@ -576,6 +586,7 @@ export interface FileRouteTypes {
     | '/legal/terms'
     | '/pay/$invoiceId'
     | '/wallet/backup'
+    | '/wallet/cash-out'
     | '/wallet/contacts'
     | '/wallet/receive'
     | '/wallet/send'
@@ -632,6 +643,7 @@ export interface FileRouteTypes {
     | '/legal/terms'
     | '/pay/$invoiceId'
     | '/wallet/backup'
+    | '/wallet/cash-out'
     | '/wallet/contacts'
     | '/wallet/receive'
     | '/wallet/send'
@@ -806,6 +818,13 @@ declare module '@tanstack/react-router' {
       path: '/backup'
       fullPath: '/wallet/backup'
       preLoaderRoute: typeof WalletBackupRouteImport
+      parentRoute: typeof WalletRoute
+    }
+    '/wallet/cash-out': {
+      id: '/wallet/cash-out'
+      path: '/cash-out'
+      fullPath: '/wallet/cash-out'
+      preLoaderRoute: typeof WalletCashOutRouteImport
       parentRoute: typeof WalletRoute
     }
     '/wallet/contacts': {
@@ -1100,6 +1119,7 @@ const WalletEvmChainRouteWithChildren = WalletEvmChainRoute._addFileChildren(
 
 interface WalletRouteChildren {
   WalletBackupRoute: typeof WalletBackupRoute
+  WalletCashOutRoute: typeof WalletCashOutRoute
   WalletContactsRoute: typeof WalletContactsRoute
   WalletReceiveRoute: typeof WalletReceiveRoute
   WalletSendRoute: typeof WalletSendRoute
@@ -1131,6 +1151,7 @@ interface WalletRouteChildren {
 
 const WalletRouteChildren: WalletRouteChildren = {
   WalletBackupRoute: WalletBackupRoute,
+  WalletCashOutRoute: WalletCashOutRoute,
   WalletContactsRoute: WalletContactsRoute,
   WalletReceiveRoute: WalletReceiveRoute,
   WalletSendRoute: WalletSendRoute,

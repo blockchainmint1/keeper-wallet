@@ -1,5 +1,11 @@
 # Roadmap
 
+## Cash out page (2026-12-29)
+- [x] Cash out moved from a dialog to its own page, `/wallet/cash-out`: start a cash-out, pick up an unfinished one (coins sent, order not yet confirmed), and see every cash-out this device started with VectorPay's status, payout and a Details link. Dashboard button navigates there and reads "Continue cash-out" when one is unfinished.
+- [x] Statuses for the list come from VectorPay's signed pushes (`cashout_order_status`), read in one batch (`getCashoutOrderStatuses`, up to 50 references); customer words for every status VectorPay sends (`src/lib/cashout/history.ts`), shared with the order page.
+- [ ] The list only knows cash-outs started on this device. A signed "my orders" read from VectorPay (their offered `/api/public/beekeeper/orders`, with payout bank mask and transfer ids) would make it complete across devices — Bobby to decide.
+- [ ] Consolidate funds before cash-out (VectorPay's request) — deferred; the flow already sends TSD per address and funds each address's network fee.
+
 ## Bank setup keeps its place (2026-12-19)
 - [x] While VectorPay's bank form is open, the wallet waits up to 10 minutes off screen (30 minutes in total) before locking; 5 new tests, checked in the running app
 - [ ] Auditor review of the relaxed lock, then publish; confirm with Tim on his phone

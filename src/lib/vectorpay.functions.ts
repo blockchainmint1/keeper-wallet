@@ -104,6 +104,35 @@ export const getCashoutOrderStatus = createServerFn({ method: "POST" })
     };
   });
 
+/**
+ * Statuses for the cash-outs this device started (the Cash out page's list).
+ * Same read as getCashoutOrderStatus, for up to 50 references at once.
+ */
+export const getCashoutOrderStatuses = createServerFn({ method: "POST" })
+  .inputValidator((raw: unknown) =>
+    z
+      .object({ references: z.array(z.string().trim().min(6).max(64).regex(/^BK-[A-Z0-9-]+$/i)).min(1).max(50) })
+      .parse(raw),
+  )
+  .handler(async ({ data }) => {
+    const references = [...new Set(data.references.map((r) => r.toUpperCase()))];
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows } = await supabaseAdmin
+      .from("cashout_order_status")
+      .select("reference, status, detail, payout_usd, updated_at")
+      .in("reference", references);
+    const out: Record<string, { status: string; detail: string | null; payoutUsd: number | null; updatedAt: string }> = {};
+    for (const row of rows ?? []) {
+      out[row.reference] = {
+        status: row.status,
+        detail: row.detail,
+        payoutUsd: row.payout_usd === null ? null : Number(row.payout_usd),
+        updatedAt: row.updated_at,
+      };
+    }
+    return out;
+  });
+
 export const startVectorPayCashout = createServerFn({ method: "POST" })
   .inputValidator((raw: unknown) => startSchema.parse(raw))
   .handler(async ({ data }) => {

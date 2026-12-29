@@ -9,6 +9,7 @@ import { ExchangeUnavailable } from "@/components/wallet/ExchangeUnavailable";
 import { useExchangeFeaturesAllowed } from "@/lib/native/capabilities";
 import { getLocalVectorPayOrder, openVectorPayCheckout, type LocalVectorPayOrder } from "@/lib/vectorpay";
 import { getCashoutOrderStatus } from "@/lib/vectorpay.functions";
+import { statusLine } from "@/lib/cashout/history";
 
 export const Route = createFileRoute("/wallet/order/$id")({
   head: () => ({ meta: [
@@ -21,18 +22,6 @@ export const Route = createFileRoute("/wallet/order/$id")({
   ] }),
   component: CashoutOrderRoute,
 });
-
-const STATUS_LABELS: Record<string, string> = {
-  created: "Order received by VectorPay",
-  awaiting_bank: "Waiting for you to link your bank",
-  verifying: "Identity verification in progress",
-  awaiting_funds: "Waiting for your crypto to arrive",
-  funds_received: "Funds received",
-  paying: "Payout on the way to your bank",
-  paid: "Paid to your bank",
-  cancelled: "Cancelled",
-  failed: "Something went wrong",
-};
 
 function CashoutOrderRoute() {
   const allowed = useExchangeFeaturesAllowed();
@@ -52,9 +41,8 @@ function CashoutOrderRoute() {
   if (!allowed) return <ExchangeUnavailable title="Cash out" />;
   if (order === undefined) return null;
 
-  const statusLine = live.data
-    ? (live.data.detail?.trim() || STATUS_LABELS[live.data.status] || live.data.status)
-    : null;
+  // Same words as the Cash out page's list (src/lib/cashout/history.ts).
+  const statusText = live.data ? statusLine(order ?? { status: "ready" }, live.data) : null;
 
   return <main className="mx-auto w-full max-w-xl px-4 py-6">
     <Link to="/dashboard" className="mb-5 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Dashboard</Link>
@@ -72,7 +60,7 @@ function CashoutOrderRoute() {
         )}
         <div className="space-y-2 border-y border-border/60 py-4 text-sm"><Row label="Service fee" value={`$${order.feeUsd.toFixed(2)}`} /><Row label="Estimated bank payout" value={`$${(live.data?.payoutUsd ?? order.settlementUsd).toFixed(2)}`} strong /></div>
         <div className="rounded-md border border-border/60 bg-muted/40 p-3 text-sm">
-          <p className="font-medium">{statusLine ?? "Continue at VectorPay to link your bank"}</p>
+          <p className="font-medium">{statusText ?? "Continue at VectorPay to link your bank"}</p>
           {live.data?.updatedAt && <p className="mt-1 text-xs text-muted-foreground">Updated {new Date(live.data.updatedAt).toLocaleString()}</p>}
         </div>
         <p className="text-sm text-muted-foreground">{order.detail} Settlement usually takes 1–3 business days after funds clear.</p>

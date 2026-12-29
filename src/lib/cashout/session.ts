@@ -44,3 +44,14 @@ export function recordCashoutLine(key: string, status: { state: string; txid?: s
   s.status = { ...(s.status ?? {}), [key]: status };
   writeCashoutSession(s);
 }
+
+/**
+ * True when this device holds a cash-out with coins already sent for an order
+ * that isn't confirmed yet — the one case worth a "Continue cash-out" button.
+ * Same rule the flow uses when it decides whether to restore a saved session.
+ */
+export function hasUnfinishedCashout(): boolean {
+  const s = readCashoutSession<{ reference?: unknown; status?: Record<string, { state?: unknown } | undefined> }>();
+  if (!s || typeof s.reference !== "string" || !s.reference) return false;
+  return Object.values(s.status ?? {}).some((st) => st?.state === "sent");
+}
