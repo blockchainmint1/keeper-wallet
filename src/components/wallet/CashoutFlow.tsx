@@ -99,7 +99,10 @@ type Step = "intro" | "holdings" | "review" | "transfers" | "done";
 const STEPS: Step[] = ["intro", "holdings", "review", "transfers", "done"];
 
 /** Confirmation re-checks after the last send: 20 × 15 s ≈ 5 minutes (round-4 audit N1). */
-const RECHECK_POLLS = 20;
+/** How long to keep asking after the sends, by what went out: EVM needs 12 confirmations (~3 min), TSD needs 3 TEXITcoin blocks (often 10–15 min). */
+const RECHECK_EVM = { polls: 20, everyMs: 15_000 }; // ~5 min
+const RECHECK_TSD = { polls: 40, everyMs: 30_000 }; // ~20 min, within the server's re-check allowance
+const TSD_WAIT_NOTE = "TSD needs 3 TEXITcoin confirmations, usually 10–15 minutes. Your send is saved: you can leave this page and come back, then tap Complete cash-out.";
 
 interface Holding {
   key: string;
@@ -680,15 +683,24 @@ export function CashoutFlow({
         },
       });
       let response = await send();
-      // Sends that are still confirming: wait and ask again. Ethereum needs 12
-      // confirmations (~2.5 min), so keep asking for up to ~5 minutes. These
-      // re-checks of the same order don't count as new cash-out attempts.
-      for (let attempt = 0; final && !response.registered && "retryable" in response && response.retryable && attempt < RECHECK_POLLS; attempt++) {
-        setError("Waiting for the network to confirm your sends…");
-        await new Promise((r) => setTimeout(r, 15_000));
+      // Sends that are still confirming: wait and ask again. These re-checks
+      // of the same order don't count as new cash-out attempts. The server's
+      // own words stay visible (not found yet vs still confirming), so a stuck
+      // wait can be understood.
+      const recheck = rows.some((row) => row.chain === "txc") ? RECHECK_TSD : RECHECK_EVM;
+      for (let attempt = 0; final && !response.registered && "retryable" in response && response.retryable && attempt < recheck.polls; attempt++) {
+        setError(`Waiting for the network to confirm your sends… ${response.detail}${recheck === RECHECK_TSD ? ` ${TSD_WAIT_NOTE}` : ""}`);
+        await new Promise((r) => setTimeout(r, recheck.everyMs));
         response = await send();
       }
       setError(null);
+      if (final && !response.registered && "retryable" in response && response.retryable) {
+        // Still not confirmed after the wait. The order was created and the
+        // coins are on their way, so keep the saved order as it is and say
+        // what to do; the session keeps the sent lines for the next attempt.
+        setError(`Not confirmed yet. ${response.detail} ${recheck === RECHECK_TSD ? TSD_WAIT_NOTE : "Your send is saved: come back in a few minutes and tap Complete cash-out."}`);
+        return false;
+      }
       if ("needsConfirm" in response && response.needsConfirm) {
         // This wallet hasn't confirmed its VectorPay link with a code yet.
         // Before any coins move, send the merchant back to the code box.
