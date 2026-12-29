@@ -9,6 +9,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 function rpcUrl(): string {
+  // May include /wallet/<name>; see txcRpc in src/lib/cashout/verify.server.ts.
   const url = process.env.TXC_RPC_URL ?? process.env.TXC_RPC_ADDRESS;
   if (!url) throw new Error("TXC_RPC_URL (or TXC_RPC_ADDRESS) not configured");
   return url.startsWith("http") ? url : `https://${url}`;

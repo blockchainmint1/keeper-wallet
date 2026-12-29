@@ -46,6 +46,12 @@ async function evmRpc<T>(chain: EvmChain, method: string, params: unknown[]): Pr
   throw last;
 }
 
+/**
+ * TXC_RPC_URL may carry a wallet path, e.g. https://node/wallet/watch: when the
+ * node has several wallets loaded, wallet-aware calls such as omni_gettransaction
+ * answer error -19 "Wallet file not specified" without it (balance calls still
+ * work, which is how it hid on 2026-12-29). The path is kept as given.
+ */
 async function txcRpc<T>(method: string, params: unknown[]): Promise<T> {
   const raw = process.env.TXC_RPC_URL ?? process.env.TXC_RPC_ADDRESS;
   const user = process.env.TXC_RPC_USER;

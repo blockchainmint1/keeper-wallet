@@ -5,6 +5,8 @@
 - [x] Statuses for the list come from VectorPay's signed pushes (`cashout_order_status`), read in one batch (`getCashoutOrderStatuses`, up to 50 references); customer words for every status VectorPay sends (`src/lib/cashout/history.ts`), shared with the order page.
 - [ ] The list only knows cash-outs started on this device. A signed "my orders" read from VectorPay (their offered `/api/public/beekeeper/orders`, with payout bank mask and transfer ids) would make it complete across devices — Bobby to decide.
 - [ ] Consolidate funds before cash-out (VectorPay's request) — deferred; the flow already sends TSD per address and funds each address's network fee.
+- [x] Live test 2026-12-29: a confirmed 1,000 TSD send stayed at "waiting for the network" because the node (several wallets loaded) answered omni_gettransaction with error -19 "Wallet file not specified" while balance calls worked, and the server reported any lookup failure as "not visible yet". Fixed on the box by pointing TXC_RPC_URL at /wallet/watch; in code the node's own error is now shown and TSD waits long enough for 3 confirmations.
+- [ ] Orders whose coins went to a retired deposit address (Tv1bJe… before 2026-12-29) can't be confirmed by the wallet now that CASHOUT_DEPOSIT_ADDRESSES changed — Bobby to decide: settle them at VectorPay by hand, or let the server accept a list of retired addresses for confirmation only.
 - [x] $10 minimum per cash-out (Bobby, 2026-12-29, while testing the page): shown on the setup card and the one-tap button, enforced on the server before coins move; the confirmation after sending registers whatever went out.
 
 ## Bank setup keeps its place (2026-12-19)
