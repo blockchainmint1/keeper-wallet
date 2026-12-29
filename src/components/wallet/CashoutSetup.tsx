@@ -11,6 +11,7 @@ import type { BIP32Interface } from "bip32";
 import { Banknote, CheckCircle2, ExternalLink, Landmark, Loader2, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cashoutCustomerId } from "@/lib/cashout/roundup";
+import { ORDER_MIN_USD } from "@/lib/vectorpay";
 import { signBankLookup } from "@/lib/cashout/sign-lookup";
 import { holdLock } from "@/lib/security/lock-hold";
 import {
@@ -216,7 +217,9 @@ export function CashoutSetup({
           <p className="mt-1 text-4xl font-semibold text-foreground">${readyUsd.toFixed(2)}</p>
         )}
         <p className="mt-1 text-xs">
-          No service fee · in your bank in 1–3 business days
+          {readyUsd !== null && readyUsd < ORDER_MIN_USD
+            ? `Cash-outs start at $${ORDER_MIN_USD} · no service fee · 1–3 business days`
+            : "No service fee · in your bank in 1–3 business days"}
         </p>
       </div>
 

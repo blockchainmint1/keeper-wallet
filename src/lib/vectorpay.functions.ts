@@ -26,7 +26,8 @@ const orderProofReplayed = makeNonceGuard(LOOKUP_MAX_AGE_MS * 2 + 60_000);
 const startSchema = z
   .object({
     reference: z.string().regex(/^BK-[A-Z0-9]+-[A-F0-9]{20,32}$/).max(64),
-    usd: z.number().finite().min(ORDER_MIN_USD).max(ORDER_MAX_USD),
+    /** The minimum is checked in the handler, and only before coins move (see ORDER_MIN_USD). */
+    usd: z.number().finite().positive().max(ORDER_MAX_USD),
     /** Wallet-derived customer ID (bk_ + 40 hex) — VectorPay keys saved banks to it. */
     customerId: z.string().regex(/^bk_[0-9a-f]{40}$/),
     /**
@@ -180,6 +181,14 @@ export const startVectorPayCashout = createServerFn({ method: "POST" })
       return { orderId, feeUsd, feeBps, registered: false, handoffUrl: null, detail: "Cash out is not configured yet.", transfers: data.transfers };
     }
 
+    // Below the minimum, before anything has moved: say so and stop. Once a
+    // txid exists the coins are already with us, so the confirmation registers
+    // whatever actually arrived, however small.
+    const beforeSending = data.transfers.every((t) => !t.txids || t.txids.length === 0);
+    if (beforeSending && data.usd < ORDER_MIN_USD) {
+      return { orderId, feeUsd, feeBps, registered: false, handoffUrl: null, detail: `Cash-outs start at $${ORDER_MIN_USD}. Nothing was sent.`, transfers: data.transfers };
+    }
+
     // Every selected chain needs a treasury deposit address.
     for (const t of data.transfers) {
       if (!cashoutDepositAddress(t.chain)) {
@@ -230,8 +239,11 @@ export const startVectorPayCashout = createServerFn({ method: "POST" })
       settled.push({ ...t, usd: result.usd, amount: result.usd.toFixed(2) });
     }
     const settledUsd = Math.min(ORDER_MAX_USD, Math.round(settled.reduce((sum, t) => sum + t.usd, 0) * 100) / 100);
-    if (settled.length === 0 || settledUsd < ORDER_MIN_USD) {
-      return { orderId, feeUsd, feeBps, registered: false, handoffUrl: null, detail: `The blockchain shows less than the $${ORDER_MIN_USD} minimum for this cash-out.`, transfers: data.transfers };
+    if (settled.length === 0) {
+      return { orderId, feeUsd, feeBps, registered: false, handoffUrl: null, detail: "The blockchain doesn't show any of this cash-out yet.", transfers: data.transfers };
+    }
+    if (beforeSending && settledUsd < ORDER_MIN_USD) {
+      return { orderId, feeUsd, feeBps, registered: false, handoffUrl: null, detail: `The blockchain shows less than the $${ORDER_MIN_USD} minimum for this cash-out. Nothing was sent.`, transfers: data.transfers };
     }
     const usd = settledUsd;
     const settledFee = Math.round(usd * (feeBps / 10_000) * 100) / 100;

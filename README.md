@@ -108,7 +108,9 @@ account. BeeKeeper **gathers the crypto and proves it is yours**; VectorPay owns
 identity checks, bank linking, pricing and settlement.
 
 **Assets:** TSD on TEXITcoin, USDC and USDT on Ethereum / Base / BNB Chain, USDT on
-TRON. **Order size:** $1 – $1,000. **Service fee:** none (network fees are separate).
+TRON. **Order size:** $10 – $1,000 (the minimum is checked before coins move; a
+confirmation after sending registers whatever went out). **Service fee:** none (network
+fees are separate).
 
 ### The flow
 

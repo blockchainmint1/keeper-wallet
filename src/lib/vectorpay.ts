@@ -3,8 +3,13 @@ import { scopedKey } from "@/lib/profiles";
 export type CashoutAsset = "TSD" | "USDC" | "USDT";
 export type CashoutChain = "txc" | "base" | "eth" | "bsc" | "tron";
 
-/** Whole-order limits. There is no increment — merchants round up whatever they hold. */
-export const ORDER_MIN_USD = 1;
+/**
+ * Whole-order limits. There is no increment — merchants round up whatever they hold.
+ * The minimum is checked before any coin moves (Bobby, 2026-12-29: $10 for an ACH
+ * payout); the confirmation after sending registers whatever actually went out, so a
+ * line that failed on the way can never strand the rest under the minimum.
+ */
+export const ORDER_MIN_USD = 10;
 export const ORDER_MAX_USD = 1000;
 /** Lines (one per sending address) a single order may carry. */
 export const ORDER_MAX_LINES = 50;
