@@ -694,11 +694,16 @@ export function CashoutFlow({
         response = await send();
       }
       setError(null);
-      if (final && !response.registered && "retryable" in response && response.retryable) {
-        // Still not confirmed after the wait. The order was created and the
-        // coins are on their way, so keep the saved order as it is and say
-        // what to do; the session keeps the sent lines for the next attempt.
-        setError(`Not confirmed yet. ${response.detail} ${recheck === RECHECK_TSD ? TSD_WAIT_NOTE : "Your send is saved: come back in a few minutes and tap Complete cash-out."}`);
+      if (final && !response.registered) {
+        // The order was created before the sends and the coins are on their
+        // way, so a confirmation that fails never downgrades the saved order:
+        // keep it, say what happened, and keep the sent lines for next time.
+        const retryable = "retryable" in response && !!response.retryable;
+        setError(
+          retryable
+            ? `Not confirmed yet. ${response.detail} ${recheck === RECHECK_TSD ? TSD_WAIT_NOTE : "Your send is saved: come back in a few minutes and tap Complete cash-out."}`
+            : response.detail || "The cash-out couldn't be confirmed right now. Your send is saved — try again later.",
+        );
         return false;
       }
       if ("needsConfirm" in response && response.needsConfirm) {

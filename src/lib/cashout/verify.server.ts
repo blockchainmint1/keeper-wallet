@@ -123,7 +123,15 @@ export async function settleLine(
       }
       try {
         result = await lookupTx(line, id);
-      } catch {
+      } catch (cause) {
+        // TSD: lookupTx already turned "no such transaction" into "not found",
+        // so anything else is OUR node failing the lookup (unreachable, method
+        // refused, no transaction index). Say so instead of "not visible yet",
+        // which would have the wallet wait on a send that is long confirmed.
+        if (line.chain === "txc") {
+          const m = cause instanceof Error ? cause.message : String(cause);
+          return { error: `BeeKeeper's TEXITcoin node couldn't look up this send (${m.slice(0, 120)}). Nothing is lost — your send is saved; try again later` };
+        }
         result = { ok: false, reason: "not found" };
       }
       if (result.ok || (result.reason !== "not found" && result.reason !== "pending")) break;
