@@ -100,6 +100,7 @@ function CashoutPage() {
         <CashoutFlow
           txcSources={txcSources}
           autoStart={start === "1"}
+          onSessionCleared={() => setUnfinished(null)}
           {...(account.data
             ? { txcUtxos: account.data.utxos, txcReceiveAddress: account.data.nextReceiveAddress }
             : {})}

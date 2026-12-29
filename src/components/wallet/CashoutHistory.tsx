@@ -14,6 +14,7 @@ import { useExchangeFeaturesAllowed } from "@/lib/native/capabilities";
 import {
   listLocalVectorPayOrders,
   openVectorPayCheckout,
+  removeLocalVectorPayOrder,
   type LocalVectorPayOrder,
 } from "@/lib/vectorpay";
 import { getCashoutOrderStatuses } from "@/lib/vectorpay.functions";
@@ -34,6 +35,13 @@ export function CashoutHistory({ unfinishedReference }: { unfinishedReference?: 
   // Read after mount: the list lives in this browser, so the server renders none.
   const [orders, setOrders] = useState<LocalVectorPayOrder[] | null>(null);
   useEffect(() => setOrders(listLocalVectorPayOrders()), []);
+  // The row whose "Remove from this device" is waiting for a second tap.
+  const [removing, setRemoving] = useState<string | null>(null);
+  function remove(id: string) {
+    removeLocalVectorPayOrder(id);
+    setOrders((list) => (list ?? []).filter((o) => o.id !== id));
+    setRemoving(null);
+  }
 
   const fetchStatuses = useServerFn(getCashoutOrderStatuses);
   const references = (orders ?? []).map((o) => o.id).slice(0, 50);
@@ -160,7 +168,36 @@ export function CashoutHistory({ unfinishedReference }: { unfinishedReference?: 
                       <ExternalLink />
                     </Button>
                   )}
+                  {removing !== order.id && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="ml-auto text-muted-foreground"
+                      disabled={unfinished}
+                      title={
+                        unfinished
+                          ? "Finish or abandon this cash-out first"
+                          : "Remove from this device"
+                      }
+                      onClick={() => setRemoving(order.id)}
+                    >
+                      Remove
+                    </Button>
+                  )}
                 </div>
+                {removing === order.id && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-muted/40 p-2 text-xs">
+                    <span className="min-w-0 flex-1">
+                      Remove from this device only? The order itself stays at VectorPay.
+                    </span>
+                    <Button size="sm" variant="destructive" onClick={() => remove(order.id)}>
+                      Remove
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setRemoving(null)}>
+                      Keep
+                    </Button>
+                  </div>
+                )}
               </li>
             );
           })}

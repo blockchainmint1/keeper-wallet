@@ -99,6 +99,12 @@ export function listLocalVectorPayOrders(): LocalVectorPayOrder[] {
   return readOrders();
 }
 
+/** Forget one cash-out on this device only — the order itself stays at VectorPay. */
+export function removeLocalVectorPayOrder(id: string): void {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(scopedKey(ORDER_STORE), JSON.stringify(readOrders().filter((o) => o.id !== id)));
+}
+
 export function getLocalVectorPayOrder(id: string): LocalVectorPayOrder | null {
   return readOrders().find((row) => row.id === id) ?? null;
 }

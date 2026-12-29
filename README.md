@@ -138,13 +138,16 @@ parts:
 - **Pick up where you left off** — shown instead when coins already went out for an
   order that is not confirmed yet (the saved session in `src/lib/cashout/session.ts`);
   the dashboard button reads **Continue cash-out** in that case. Continue reopens the
-  flow at the same step with the same lines and txids.
+  flow at the same step with the same lines and txids. **Abandon this cash-out** forgets
+  the unfinished steps on this device (two taps); coins already sent stay with VectorPay
+  and the order stays in the list.
 - **Your cash-outs** — every cash-out this device started (per wallet, in the
   browser), open ones first, each with VectorPay's latest status in plain words, the
   payout once VectorPay has verified it, a Details link (`/wallet/order/<reference>`)
   and, while a cash-out is still moving, a button to open it at VectorPay. Statuses
   arrive by VectorPay's signed pushes and are read in one batch per page view, then
-  every 30 seconds while any cash-out is still open.
+  every 30 seconds while any cash-out is still open. **Remove** takes a cash-out off this
+  device's list only (two taps); the order itself stays at VectorPay.
 
 ### How a deposit gets attributed to you
 

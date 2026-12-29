@@ -95,6 +95,40 @@ import { clearCashoutSession, readCashoutSession, recordCashoutLine, writeCashou
 
 const ALL_TERM_IDS = CASHOUT_DISCLOSURES.map((d) => d.id) as string[];
 
+/** Two steps to forget an unfinished cash-out on this device. Coins already sent stay with VectorPay. */
+function AbandonCashout({ disabled, onAbandon }: { disabled?: boolean; onAbandon: () => void }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) {
+    return (
+      <button
+        type="button"
+        className="w-full text-center text-xs text-muted-foreground underline disabled:opacity-50"
+        disabled={disabled}
+        onClick={() => setAsking(true)}
+      >
+        Abandon this cash-out
+      </button>
+    );
+  }
+  return (
+    <div className="space-y-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs leading-relaxed">
+      <p className="font-semibold text-foreground">Forget this unfinished cash-out on this device?</p>
+      <p>
+        Coins already sent stay with VectorPay and the order stays in your list — only the unfinished steps here are
+        forgotten, so you can start a new cash-out.
+      </p>
+      <div className="flex gap-2">
+        <Button type="button" size="sm" variant="destructive" onClick={onAbandon}>
+          Yes, forget it
+        </Button>
+        <Button type="button" size="sm" variant="outline" onClick={() => setAsking(false)}>
+          Keep it
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 type Step = "intro" | "holdings" | "review" | "transfers" | "done";
 const STEPS: Step[] = ["intro", "holdings", "review", "transfers", "done"];
 
@@ -193,6 +227,7 @@ export function CashoutFlow({
   txcUtxos,
   txcReceiveAddress,
   autoStart = false,
+  onSessionCleared,
 }: {
   /** Every TEXITcoin address of this wallet, with the path of its key. */
   txcSources: TsdSource[];
@@ -202,6 +237,8 @@ export function CashoutFlow({
   txcReceiveAddress?: string;
   /** Open the flow straight away (the page was reached with ?start=1). */
   autoStart?: boolean;
+  /** The member abandoned an unfinished cash-out: the saved session is gone. */
+  onSessionCleared?: () => void;
 }) {
   const allowed = useExchangeFeaturesAllowed();
   const { root, unlocked } = useWallet();
@@ -535,6 +572,13 @@ export function CashoutFlow({
     gasTried.current = new Set();
   }
 
+  /** Forget the unfinished cash-out on this device; coins already sent stay with VectorPay. */
+  function abandon() {
+    reset();
+    setOpen(false);
+    onSessionCleared?.();
+  }
+
   /** Send one EVM balance to its deposit address (tops up gas first if needed). */
   async function sendEvmRow(row: Holding, pending: Holding[], partial: Record<string, string>): Promise<RowStatus> {
     const e = row.evm;
@@ -823,6 +867,11 @@ export function CashoutFlow({
         <Button size="lg" className="mt-4 w-full" onClick={() => setOpen(true)}>
           <ArrowUpFromLine /> {hasUnconfirmedSends ? "Continue cash-out" : "Start a cash-out"}
         </Button>
+        {hasUnconfirmedSends && (
+          <div className="mt-3">
+            <AbandonCashout onAbandon={abandon} />
+          </div>
+        )}
       </section>
     );
   }
@@ -1289,6 +1338,7 @@ export function CashoutFlow({
               {!allResolved && (
                 <p className="text-center text-xs text-muted-foreground">Send or skip every line to finish.</p>
               )}
+              {hasUnconfirmedSends && <AbandonCashout disabled={running || submitting} onAbandon={abandon} />}
             </div>
           )}
 
